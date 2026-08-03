@@ -10,12 +10,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-greenhouse123}
       POSTGRES_DB: ${POSTGRES_DB:-greenhouse_db}
     ports:
-      - "5604:5432"
+      - "24082:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-greenhouse} -d ${POSTGRES_DB:-greenhouse_db}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-greenhouse} -d ${POSTGRES_DB:-greenhouse_db}" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,7 +27,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6504:6379"
+      - "24083:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -55,7 +55,7 @@ services:
       - CELERY_RESULT_BACKEND=redis://redis:6379/1
       - DEBUG=${DEBUG:-True}
     ports:
-      - "3104:8000"
+      - "24081:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -103,7 +103,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "8104:80"
+      - "24080:80"
     depends_on:
       - backend
     networks:

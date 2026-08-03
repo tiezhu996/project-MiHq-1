@@ -12,10 +12,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: 5173,
+      port: 24080,
       proxy: {
         '/api': {
-          target: env.VITE_API_BASE_URL || 'http://localhost:3104',
+          target: env.VITE_API_BASE_URL || 'http://localhost:24081',
           changeOrigin: true,
         },
       },

@@ -157,7 +157,7 @@ async def get_task_stats(
     in_progress = query.filter(Task.status == TaskStatus.IN_PROGRESS).count()
     completed = query.filter(Task.status == TaskStatus.COMPLETED).count()
     cancelled = query.filter(Task.status == TaskStatus.CANCELLED).count()
-    completion_rate = (completed + in_progress) / total if total > 0 else 0.0
+    completion_rate = completed / total if total > 0 else 0.0
     return TaskStats(
         total=total,
         pending=pending,
