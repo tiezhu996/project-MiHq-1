@@ -7,6 +7,7 @@ import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   CheckCircleOutlined, BellOutlined, SafetyCertificateOutlined
 } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import api from '@/utils/api'
 import { Alarm, AlarmRule, Sensor, AlarmLevel, AlarmStatus } from '@/types'
 import { useAuthStore } from '@/store/authStore'
@@ -20,16 +21,27 @@ const Alarms: React.FC = () => {
   const [ruleModalVisible, setRuleModalVisible] = useState(false)
   const [editingRule, setEditingRule] = useState<AlarmRule | null>(null)
   const [loading, setLoading] = useState(false)
+  const [levelFilter, setLevelFilter] = useState<AlarmLevel | undefined>()
+  const [statusFilter, setStatusFilter] = useState<AlarmStatus | undefined>()
   const [ruleForm] = Form.useForm()
 
   const { user } = useAuthStore()
   const canModify = user?.role === 'admin' || user?.role === 'technician'
 
+  const formatDateTime = (value?: string) => (
+    value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
+  )
+
   const fetchData = async () => {
     setLoading(true)
     try {
       const [alarmsRes, rulesRes, sensorsRes] = await Promise.all([
-        api.get<Alarm[]>('/api/alarms'),
+        api.get<Alarm[]>('/api/alarms', {
+          params: {
+            level: levelFilter,
+            status: statusFilter,
+          },
+        }),
         api.get<AlarmRule[]>('/api/alarm-rules'),
         api.get<Sensor[]>('/api/sensors'),
       ])
@@ -45,7 +57,7 @@ const Alarms: React.FC = () => {
 
   useEffect(() => {
     fetchData()
-  }, [])
+  }, [levelFilter, statusFilter])
 
   const handleAcknowledge = async (alarm: Alarm) => {
     try {
@@ -130,6 +142,7 @@ const Alarms: React.FC = () => {
       pending: 'red',
       acknowledged: 'orange',
       resolved: 'green',
+      recovered: 'cyan',
     }
     return colors[status] || 'default'
   }
@@ -139,6 +152,7 @@ const Alarms: React.FC = () => {
       pending: '待处理',
       acknowledged: '已确认',
       resolved: '已解决',
+      recovered: '已恢复',
     }
     return labels[status] || status
   }
@@ -178,6 +192,16 @@ const Alarms: React.FC = () => {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
+      render: (value: string) => formatDateTime(value),
+    },
+    {
+      title: '处理时间',
+      key: 'action_time',
+      render: (_: any, record: Alarm) => {
+        if (record.status === 'recovered') return formatDateTime(record.recovered_at)
+        if (record.status === 'resolved') return formatDateTime(record.resolved_at)
+        return '-'
+      },
     },
     {
       title: '操作',
@@ -294,6 +318,34 @@ const Alarms: React.FC = () => {
             label: <span><BellOutlined /> 告警历史</span>,
             children: (
               <Card>
+                <Space style={{ marginBottom: 16 }}>
+                  <Select
+                    allowClear
+                    placeholder="按级别筛选"
+                    style={{ width: 160 }}
+                    value={levelFilter}
+                    onChange={(value) => setLevelFilter(value)}
+                    options={[
+                      { label: '低', value: 'low' },
+                      { label: '中', value: 'medium' },
+                      { label: '高', value: 'high' },
+                      { label: '严重', value: 'critical' },
+                    ]}
+                  />
+                  <Select
+                    allowClear
+                    placeholder="按状态筛选"
+                    style={{ width: 160 }}
+                    value={statusFilter}
+                    onChange={(value) => setStatusFilter(value)}
+                    options={[
+                      { label: '待处理', value: 'pending' },
+                      { label: '已确认', value: 'acknowledged' },
+                      { label: '已解决', value: 'resolved' },
+                      { label: '已恢复', value: 'recovered' },
+                    ]}
+                  />
+                </Space>
                 <Table
                   columns={alarmColumns}
                   dataSource={alarms}

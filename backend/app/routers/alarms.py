@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user, require_admin_or_technician
 from app.models import (
-    User, AlarmRule, Alarm, AlarmStatus, AutoControlRule,
+    User, AlarmRule, Alarm, AlarmStatus, AlarmLevel, AutoControlRule,
     Notification
 )
 from app.schemas import (
@@ -88,7 +88,7 @@ async def delete_alarm_rule(
 async def get_alarms(
     rule_id: Optional[int] = None,
     status: Optional[AlarmStatus] = None,
-    level: Optional[str] = None,
+    level: Optional[AlarmLevel] = None,
     start_time: Optional[datetime] = None,
     end_time: Optional[datetime] = None,
     limit: int = Query(100, ge=1, le=500),
@@ -101,7 +101,7 @@ async def get_alarms(
     if status:
         query = query.filter(Alarm.status == status)
     if level:
-        query = query.filter(Alarm.status == level)
+        query = query.filter(Alarm.level == level)
     if start_time:
         query = query.filter(Alarm.created_at >= start_time)
     if end_time:
@@ -122,8 +122,15 @@ async def acknowledge_alarm(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="告警不存在"
         )
+    if alarm.status != AlarmStatus.PENDING:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="只能确认待处理的告警"
+        )
     alarm.status = AlarmStatus.ACKNOWLEDGED
     alarm.acknowledged_at = datetime.utcnow()
+    alarm.resolved_at = None
+    alarm.recovered_at = None
     alarm.user_id = current_user.id
     db.commit()
     db.refresh(alarm)
@@ -142,9 +149,28 @@ async def resolve_alarm(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="告警不存在"
         )
+    if alarm.status not in (AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="只能解决待处理或已确认的告警"
+        )
     alarm.status = AlarmStatus.RESOLVED
     alarm.resolved_at = datetime.utcnow()
+    alarm.recovered_at = None
     alarm.user_id = current_user.id
+
+    admins = db.query(User).filter(User.role == "admin").all()
+    for admin in admins:
+        notification = Notification(
+            user_id=admin.id,
+            title=f"告警已解决: {alarm.title}",
+            message=f"告警已由 {current_user.full_name} 手动解决",
+            notification_type="alarm_resolved",
+            related_id=alarm.id,
+            related_type="alarm"
+        )
+        db.add(notification)
+
     db.commit()
     db.refresh(alarm)
     return alarm

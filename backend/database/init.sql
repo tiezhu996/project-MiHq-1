@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS alarms (
     status VARCHAR(20) NOT NULL DEFAULT 'pending',
     acknowledged_at TIMESTAMP,
     resolved_at TIMESTAMP,
+    recovered_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

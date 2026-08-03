@@ -40,6 +40,7 @@ class AlarmStatus(str, enum.Enum):
     PENDING = "pending"
     ACKNOWLEDGED = "acknowledged"
     RESOLVED = "resolved"
+    RECOVERED = "recovered"
 
 
 class TaskStatus(str, enum.Enum):
@@ -232,6 +233,7 @@ class Alarm(Base):
     status = Column(Enum(AlarmStatus), default=AlarmStatus.PENDING, nullable=False)
     acknowledged_at = Column(DateTime, nullable=True)
     resolved_at = Column(DateTime, nullable=True)
+    recovered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
 
     rule = relationship("AlarmRule", back_populates="alarms")

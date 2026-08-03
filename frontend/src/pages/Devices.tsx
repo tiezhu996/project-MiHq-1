@@ -103,7 +103,7 @@ const Devices: React.FC = () => {
 
   const handleToggleAutoMode = async (device: Device, checked: boolean) => {
     try {
-      await api.put(`/api/devices/${device.id}`, { is_auto_mode: !checked })
+      await api.put(`/api/devices/${device.id}`, { is_auto_mode: checked })
       message.success(`自动模式已${checked ? '开启' : '关闭'}`)
       fetchData()
     } catch (error) {

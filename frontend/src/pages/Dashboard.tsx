@@ -156,6 +156,26 @@ const Dashboard: React.FC = () => {
     return colors[level] || 'default'
   }
 
+  const getAlarmStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      pending: 'red',
+      acknowledged: 'orange',
+      resolved: 'green',
+      recovered: 'cyan',
+    }
+    return colors[status] || 'default'
+  }
+
+  const getAlarmStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      pending: '待处理',
+      acknowledged: '已确认',
+      resolved: '已解决',
+      recovered: '已恢复',
+    }
+    return labels[status] || status
+  }
+
   const getTaskStatusColor = (status: string) => {
     const colors: Record<string, string> = {
       pending: 'blue',
@@ -370,6 +390,9 @@ const Dashboard: React.FC = () => {
                             {alarm.level === 'critical' ? '严重' :
                              alarm.level === 'high' ? '高' :
                              alarm.level === 'medium' ? '中' : '低'}
+                          </Tag>
+                          <Tag color={getAlarmStatusColor(alarm.status)}>
+                            {getAlarmStatusLabel(alarm.status)}
                           </Tag>
                         </Space>
                       }
