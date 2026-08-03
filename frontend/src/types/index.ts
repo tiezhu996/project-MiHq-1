@@ -131,7 +131,7 @@ export interface AutoControlRule {
 }
 
 export type AlarmLevel = 'low' | 'medium' | 'high' | 'critical'
-export type AlarmStatus = 'pending' | 'acknowledged' | 'resolved'
+export type AlarmStatus = 'pending' | 'acknowledged' | 'resolved' | 'recovered'
 
 export interface AlarmRule {
   id: number
@@ -156,6 +156,7 @@ export interface Alarm {
   status: AlarmStatus
   acknowledged_at?: string
   resolved_at?: string
+  recovered_at?: string
   created_at: string
 }
 

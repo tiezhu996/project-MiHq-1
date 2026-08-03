@@ -9,9 +9,9 @@ docker compose up -d
 ```
 
 启动后访问：
-- 前端：http://localhost:8104
-- 后端 API：http://localhost:3104
-- 后端文档：http://localhost:3104/docs
+- 前端：http://localhost:23080
+- 后端 API：http://localhost:23081
+- 后端文档：http://localhost:23081/docs
 
 ## 默认账号
 
@@ -58,10 +58,10 @@ npm run build
 
 | 服务 | 端口 | 地址 |
 |------|------|------|
-| 前端 | 8104 | http://localhost:8104 |
-| 后端 API | 3104 | http://localhost:3104 |
-| PostgreSQL | 5604 | localhost:5604 |
-| Redis | 6504 | localhost:6504 |
+| 前端 | 23080 | http://localhost:23080 |
+| 后端 API | 23081 | http://localhost:23081 |
+| PostgreSQL | 23082 | localhost:23082 |
+| Redis | 23083 | localhost:23083 |
 
 ## 技术栈
 
@@ -187,7 +187,7 @@ JWT_ACCESS_TOKEN_EXPIRE_MINUTES=1440
 JWT_REFRESH_TOKEN_EXPIRE_DAYS=7
 
 # 前端配置
-VITE_API_BASE_URL=http://localhost:3104
+VITE_API_BASE_URL=http://localhost:23081
 VITE_APP_TITLE=温室大棚管理系统
 ```
 
@@ -197,10 +197,10 @@ VITE_APP_TITLE=温室大棚管理系统
 
 | 服务 | 容器端口 | 主机端口 |
 |------|----------|----------|
-| 前端 (Nginx) | 80 | 8104 |
-| 后端 (FastAPI) | 8000 | 3104 |
-| PostgreSQL | 5432 | 5604 |
-| Redis | 6379 | 6504 |
+| 前端 (Nginx) | 80 | 23080 |
+| 后端 (FastAPI) | 8000 | 23081 |
+| PostgreSQL | 5432 | 23082 |
+| Redis | 6379 | 23083 |
 
 ### 数据卷
 

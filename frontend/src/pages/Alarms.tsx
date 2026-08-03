@@ -21,6 +21,8 @@ const Alarms: React.FC = () => {
   const [editingRule, setEditingRule] = useState<AlarmRule | null>(null)
   const [loading, setLoading] = useState(false)
   const [ruleForm] = Form.useForm()
+  const [levelFilter, setLevelFilter] = useState<string | undefined>(undefined)
+  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined)
 
   const { user } = useAuthStore()
   const canModify = user?.role === 'admin' || user?.role === 'technician'
@@ -28,8 +30,11 @@ const Alarms: React.FC = () => {
   const fetchData = async () => {
     setLoading(true)
     try {
+      const alarmParams: Record<string, string> = {}
+      if (levelFilter) alarmParams.level = levelFilter
+      if (statusFilter) alarmParams.status = statusFilter
       const [alarmsRes, rulesRes, sensorsRes] = await Promise.all([
-        api.get<Alarm[]>('/api/alarms'),
+        api.get<Alarm[]>('/api/alarms', { params: alarmParams }),
         api.get<AlarmRule[]>('/api/alarm-rules'),
         api.get<Sensor[]>('/api/sensors'),
       ])
@@ -45,7 +50,7 @@ const Alarms: React.FC = () => {
 
   useEffect(() => {
     fetchData()
-  }, [])
+  }, [levelFilter, statusFilter])
 
   const handleAcknowledge = async (alarm: Alarm) => {
     try {
@@ -130,6 +135,7 @@ const Alarms: React.FC = () => {
       pending: 'red',
       acknowledged: 'orange',
       resolved: 'green',
+      recovered: 'blue',
     }
     return colors[status] || 'default'
   }
@@ -139,6 +145,7 @@ const Alarms: React.FC = () => {
       pending: '待处理',
       acknowledged: '已确认',
       resolved: '已解决',
+      recovered: '已恢复',
     }
     return labels[status] || status
   }
@@ -178,6 +185,19 @@ const Alarms: React.FC = () => {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
+    },
+    {
+      title: '恢复/解决时间',
+      key: 'closed_at',
+      render: (_: any, record: Alarm) => {
+        if (record.status === 'recovered' && record.recovered_at) {
+          return `${record.recovered_at}（自动恢复）`
+        }
+        if (record.status === 'resolved' && record.resolved_at) {
+          return `${record.resolved_at}（人工解决）`
+        }
+        return '-'
+      },
     },
     {
       title: '操作',
@@ -294,6 +314,32 @@ const Alarms: React.FC = () => {
             label: <span><BellOutlined /> 告警历史</span>,
             children: (
               <Card>
+                <Space style={{ marginBottom: 16 }}>
+                  <Select
+                    allowClear
+                    placeholder="按级别筛选"
+                    style={{ width: 160 }}
+                    value={levelFilter}
+                    onChange={(v) => setLevelFilter(v)}
+                  >
+                    <Option value="low">低</Option>
+                    <Option value="medium">中</Option>
+                    <Option value="high">高</Option>
+                    <Option value="critical">严重</Option>
+                  </Select>
+                  <Select
+                    allowClear
+                    placeholder="按状态筛选"
+                    style={{ width: 160 }}
+                    value={statusFilter}
+                    onChange={(v) => setStatusFilter(v)}
+                  >
+                    <Option value="pending">待处理</Option>
+                    <Option value="acknowledged">已确认</Option>
+                    <Option value="resolved">已解决</Option>
+                    <Option value="recovered">已恢复</Option>
+                  </Select>
+                </Space>
                 <Table
                   columns={alarmColumns}
                   dataSource={alarms}
