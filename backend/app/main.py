@@ -1,10 +1,18 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from app.database import engine, Base
 from app.config import settings
 from app.routers import auth, users, greenhouses, environment, alarms, plant_batches, tasks, reports
 
 Base.metadata.create_all(bind=engine)
+
+# 轻量迁移：为既有库补充告警自动恢复时间列（create_all 不会 ALTER 已存在的表）。
+# 幂等，可安全重复执行；不改动其它表结构。
+with engine.begin() as conn:
+    conn.execute(text(
+        "ALTER TABLE alarms ADD COLUMN IF NOT EXISTS recovered_at TIMESTAMP"
+    ))
 
 app = FastAPI(
     title="温室大棚智能化管理系统",

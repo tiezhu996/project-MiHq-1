@@ -3,7 +3,7 @@ from app.celery_app import celery_app
 from app.database import SessionLocal
 from app.models import (
     Sensor, SensorReading, AutoControlRule, AlarmRule,
-    Alarm, Device, DeviceControlLog, Notification, User, Task
+    Alarm, AlarmStatus, Device, DeviceControlLog, Notification, User, Task
 )
 
 
@@ -46,7 +46,7 @@ def check_auto_control_rules():
                 rule.threshold_value
             )
             if condition_met:
-                should_turn_on = rule.device_action.lower() != "on"
+                should_turn_on = rule.device_action.lower() == "on"
                 if device.is_on != should_turn_on:
                     device.is_on = should_turn_on
                     device.last_control_time = datetime.utcnow()
@@ -87,8 +87,14 @@ def check_alarm_rules():
                 rule.threshold_value
             )
             if condition_met:
+                # 去重：仅当同规则存在“未解决”（待处理/已确认）且在最近1小时内产生的
+                # 告警时才跳过，避免同一持续越限反复刷屏；已恢复/已解决的告警不再阻塞，
+                # 因此告警被处理或自动恢复后再次越限必须产生新告警。
+                one_hour_ago = datetime.utcnow() - timedelta(hours=1)
                 recent_alarm = db.query(Alarm).filter(
-                    Alarm.rule_id == rule.id
+                    Alarm.rule_id == rule.id,
+                    Alarm.status.in_([AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED]),
+                    Alarm.created_at >= one_hour_ago
                 ).first()
                 if recent_alarm:
                     continue
@@ -112,6 +118,27 @@ def check_alarm_rules():
                         related_type="alarm"
                     )
                     db.add(notification)
+            else:
+                # 自动恢复：读数回落到阈值内时，将该规则最近一条“未解决”（待处理/已确认）
+                # 告警标记为已恢复并记录恢复时间；已恢复/已解决的告警不受影响。
+                active_alarm = db.query(Alarm).filter(
+                    Alarm.rule_id == rule.id,
+                    Alarm.status.in_([AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED])
+                ).order_by(Alarm.created_at.desc()).first()
+                if active_alarm:
+                    active_alarm.status = AlarmStatus.RECOVERED
+                    active_alarm.recovered_at = datetime.utcnow()
+                    admins = db.query(User).filter(User.role == "admin").all()
+                    for admin in admins:
+                        notification = Notification(
+                            user_id=admin.id,
+                            title=f"告警恢复: {rule.name}",
+                            message=f"传感器 {sensor.name} 已恢复正常，当前值: {latest_reading.value}{sensor.unit}",
+                            notification_type="alarm",
+                            related_id=active_alarm.id,
+                            related_type="alarm"
+                        )
+                        db.add(notification)
         db.commit()
     except Exception as e:
         db.rollback()

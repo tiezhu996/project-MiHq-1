@@ -101,7 +101,7 @@ async def get_alarms(
     if status:
         query = query.filter(Alarm.status == status)
     if level:
-        query = query.filter(Alarm.status == level)
+        query = query.filter(Alarm.level == level)
     if start_time:
         query = query.filter(Alarm.created_at >= start_time)
     if end_time:
@@ -145,6 +145,18 @@ async def resolve_alarm(
     alarm.status = AlarmStatus.RESOLVED
     alarm.resolved_at = datetime.utcnow()
     alarm.user_id = current_user.id
+    # 人工解决同样通知管理员，与自动恢复保持一致，确保通知中心与告警页数据闭环。
+    admins = db.query(User).filter(User.role == "admin").all()
+    for admin in admins:
+        notification = Notification(
+            user_id=admin.id,
+            title=f"告警已解决: {alarm.title}",
+            message=f"{current_user.username} 已人工解决告警「{alarm.title}」",
+            notification_type="alarm",
+            related_id=alarm.id,
+            related_type="alarm"
+        )
+        db.add(notification)
     db.commit()
     db.refresh(alarm)
     return alarm

@@ -261,6 +261,7 @@ class AlarmResponse(AlarmBase):
     status: AlarmStatus
     acknowledged_at: Optional[datetime] = None
     resolved_at: Optional[datetime] = None
+    recovered_at: Optional[datetime] = None
     created_at: datetime
 
     class Config:
