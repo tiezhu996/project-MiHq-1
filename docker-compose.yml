@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-greenhouse123}
       POSTGRES_DB: ${POSTGRES_DB:-greenhouse_db}
     ports:
-      - "5604:5432"
+      - "22082:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -27,7 +27,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6504:6379"
+      - "22083:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -43,19 +43,19 @@ services:
       - POSTGRES_USER=${POSTGRES_USER:-greenhouse}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-greenhouse123}
       - POSTGRES_DB=${POSTGRES_DB:-greenhouse_db}
-      - POSTGRES_HOST=postgres
+      - POSTGRES_HOST=greenhouse_postgres
       - POSTGRES_PORT=5432
-      - REDIS_HOST=redis
+      - REDIS_HOST=greenhouse_redis
       - REDIS_PORT=6379
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-secret-key-here-please-change-in-production}
       - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
       - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
       - JWT_REFRESH_TOKEN_EXPIRE_DAYS=${JWT_REFRESH_TOKEN_EXPIRE_DAYS:-7}
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - CELERY_BROKER_URL=redis://greenhouse_redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://greenhouse_redis:6379/1
       - DEBUG=${DEBUG:-True}
     ports:
-      - "3104:8000"
+      - "22081:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,14 +77,14 @@ services:
       - POSTGRES_USER=${POSTGRES_USER:-greenhouse}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-greenhouse123}
       - POSTGRES_DB=${POSTGRES_DB:-greenhouse_db}
-      - POSTGRES_HOST=postgres
+      - POSTGRES_HOST=greenhouse_postgres
       - POSTGRES_PORT=5432
-      - REDIS_HOST=redis
+      - REDIS_HOST=greenhouse_redis
       - REDIS_PORT=6379
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-secret-key-here-please-change-in-production}
       - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - CELERY_BROKER_URL=redis://greenhouse_redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://greenhouse_redis:6379/1
     depends_on:
       postgres:
         condition: service_healthy
@@ -103,7 +103,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "8104:80"
+      - "22080:80"
     depends_on:
       - backend
     networks:

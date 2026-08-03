@@ -101,7 +101,7 @@ async def get_alarms(
     if status:
         query = query.filter(Alarm.status == status)
     if level:
-        query = query.filter(Alarm.status == level)
+        query = query.filter(Alarm.level == level)
     if start_time:
         query = query.filter(Alarm.created_at >= start_time)
     if end_time:
@@ -121,6 +121,11 @@ async def acknowledge_alarm(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="告警不存在"
+        )
+    if alarm.status != AlarmStatus.PENDING:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="仅待处理状态的告警可以确认"
         )
     alarm.status = AlarmStatus.ACKNOWLEDGED
     alarm.acknowledged_at = datetime.utcnow()
@@ -142,9 +147,25 @@ async def resolve_alarm(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="告警不存在"
         )
+    if alarm.status not in (AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="仅未解决的告警可以人工解决"
+        )
     alarm.status = AlarmStatus.RESOLVED
     alarm.resolved_at = datetime.utcnow()
     alarm.user_id = current_user.id
+    # 人工解决后通知所有管理员
+    admins = db.query(User).filter(User.role == "admin").all()
+    for admin in admins:
+        db.add(Notification(
+            user_id=admin.id,
+            title=f"告警已人工解决: {alarm.title}",
+            message=f"告警「{alarm.title}」已由 {current_user.username} 人工解决",
+            notification_type="alarm",
+            related_id=alarm.id,
+            related_type="alarm"
+        ))
     db.commit()
     db.refresh(alarm)
     return alarm
