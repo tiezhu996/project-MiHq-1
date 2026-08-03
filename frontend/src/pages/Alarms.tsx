@@ -130,6 +130,7 @@ const Alarms: React.FC = () => {
       pending: 'red',
       acknowledged: 'orange',
       resolved: 'green',
+      recovered: 'blue',
     }
     return colors[status] || 'default'
   }
@@ -139,6 +140,7 @@ const Alarms: React.FC = () => {
       pending: '待处理',
       acknowledged: '已确认',
       resolved: '已解决',
+      recovered: '已恢复',
     }
     return labels[status] || status
   }
@@ -153,6 +155,13 @@ const Alarms: React.FC = () => {
       title: '级别',
       dataIndex: 'level',
       key: 'level',
+      filters: [
+        { text: '严重', value: 'critical' },
+        { text: '高', value: 'high' },
+        { text: '中', value: 'medium' },
+        { text: '低', value: 'low' },
+      ],
+      onFilter: (value: any, record: Alarm) => record.level === value,
       render: (level: AlarmLevel) => (
         <Tag color={getAlarmLevelColor(level)}>
           {getAlarmLevelLabel(level)}
@@ -163,6 +172,13 @@ const Alarms: React.FC = () => {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
+      filters: [
+        { text: '待处理', value: 'pending' },
+        { text: '已确认', value: 'acknowledged' },
+        { text: '已解决', value: 'resolved' },
+        { text: '已恢复', value: 'recovered' },
+      ],
+      onFilter: (value: any, record: Alarm) => record.status === value,
       render: (status: AlarmStatus) => (
         <Tag color={getAlarmStatusColor(status)}>
           {getAlarmStatusLabel(status)}
@@ -178,6 +194,18 @@ const Alarms: React.FC = () => {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
+    },
+    {
+      title: '解决时间',
+      dataIndex: 'resolved_at',
+      key: 'resolved_at',
+      render: (resolvedAt: string | undefined) => resolvedAt || '-',
+    },
+    {
+      title: '恢复时间',
+      dataIndex: 'recovered_at',
+      key: 'recovered_at',
+      render: (recoveredAt: string | undefined) => recoveredAt || '-',
     },
     {
       title: '操作',
