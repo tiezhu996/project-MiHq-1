@@ -3,7 +3,7 @@ from app.celery_app import celery_app
 from app.database import SessionLocal
 from app.models import (
     Sensor, SensorReading, AutoControlRule, AlarmRule,
-    Alarm, Device, DeviceControlLog, Notification, User, Task
+    Alarm, AlarmStatus, Device, DeviceControlLog, Notification, User, Task
 )
 
 
@@ -46,7 +46,7 @@ def check_auto_control_rules():
                 rule.threshold_value
             )
             if condition_met:
-                should_turn_on = rule.device_action.lower() != "on"
+                should_turn_on = rule.device_action.lower() == "on"
                 if device.is_on != should_turn_on:
                     device.is_on = should_turn_on
                     device.last_control_time = datetime.utcnow()
@@ -87,10 +87,13 @@ def check_alarm_rules():
                 rule.threshold_value
             )
             if condition_met:
-                recent_alarm = db.query(Alarm).filter(
-                    Alarm.rule_id == rule.id
+                one_hour_ago = datetime.utcnow() - timedelta(hours=1)
+                recent_active_alarm = db.query(Alarm).filter(
+                    Alarm.rule_id == rule.id,
+                    Alarm.status.in_([AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED]),
+                    Alarm.created_at >= one_hour_ago
                 ).first()
-                if recent_alarm:
+                if recent_active_alarm:
                     continue
                 alarm = Alarm(
                     rule_id=rule.id,
@@ -112,6 +115,26 @@ def check_alarm_rules():
                         related_type="alarm"
                     )
                     db.add(notification)
+            else:
+                active_alarm = db.query(Alarm).filter(
+                    Alarm.rule_id == rule.id,
+                    Alarm.status.in_([AlarmStatus.PENDING, AlarmStatus.ACKNOWLEDGED])
+                ).order_by(Alarm.created_at.desc()).first()
+                if active_alarm:
+                    active_alarm.status = AlarmStatus.RECOVERED
+                    active_alarm.recovered_at = datetime.utcnow()
+                    active_alarm.resolved_at = None
+                    admins = db.query(User).filter(User.role == "admin").all()
+                    for admin in admins:
+                        notification = Notification(
+                            user_id=admin.id,
+                            title=f"告警已恢复: {rule.name}",
+                            message=f"传感器 {sensor.name} 当前值 {latest_reading.value}{sensor.unit} 已回落至阈值内，告警自动恢复",
+                            notification_type="alarm",
+                            related_id=active_alarm.id,
+                            related_type="alarm"
+                        )
+                        db.add(notification)
         db.commit()
     except Exception as e:
         db.rollback()

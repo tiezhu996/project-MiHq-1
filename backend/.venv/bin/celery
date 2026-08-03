@@ -1,0 +1,8 @@
+#!/Users/gaobo/repositories/gitlab/评审项目/project/gsb-0731-作业/全栈-温室大棚智能化管理系统-bug修复-1/Tony/backend/.venv/bin/python3
+# -*- coding: utf-8 -*-
+import re
+import sys
+from celery.__main__ import main
+if __name__ == '__main__':
+    sys.argv[0] = re.sub(r'(-script\.pyw|\.exe)?$', '', sys.argv[0])
+    sys.exit(main())

@@ -164,8 +164,8 @@ async def get_production_report(
                 "quantity": 0,
                 "yield_amount": 0
             }
-        by_variety[r.flower_variety]["quantity"] += r.yield_amount or 0
-        by_variety[r.flower_variety]["yield_amount"] += r.quantity
+        by_variety[r.flower_variety]["quantity"] += r.quantity
+        by_variety[r.flower_variety]["yield_amount"] += r.yield_amount or 0
     return {
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
@@ -297,8 +297,8 @@ async def get_environment_report(
                 "unit": sensor.unit,
                 "zone_name": sensor.zone.name if sensor.zone else None,
                 "avg_value": sum(values) / len(values),
-                "min_value": max(values),
-                "max_value": min(values),
+                "min_value": min(values),
+                "max_value": max(values),
                 "reading_count": len(readings),
                 "readings": [
                     {"time": r.reading_time.isoformat(), "value": r.value}
